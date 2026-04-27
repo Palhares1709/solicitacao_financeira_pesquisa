@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <base target="_top">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+      body { background-color: #f8f9fa; }
+      .card { border-radius: 12px; border: none; }
+      label { font-size: 0.75rem; font-weight: bold; color: #555; }
+      .btn-primary { background-color: #1a73e8; border: none; border-radius: 8px; }
+      .alert-success { border: 2px solid #28a745; background-color: #d4edda; color: #155724; min-height: 200px; display: flex; flex-direction: column; justify-content: center; align-items: center;}
+      .alert-danger { border: 2px solid #dc3545; background-color: #f8d7da; color: #721c24; }
+    </style>
+  </head>
+  <body>
+    <div class="container py-3">
+      <div class="card p-3 shadow-sm">
+        <h5 class="text-center mb-3">SISTEMA FINANCEIRO - CONSULTA</h5>
+        
+        <div class="mb-2">
+          <label class="form-label">DEVEDOR</label>
+          <select id="nomeBusca" class="form-select border-primary fw-bold">
+            <option value="Palhares">Palhares</option>
+            <option value="Verinha">Verinha</option>
+            <option value="Francisca">Francisca</option>
+            <option value="Lara">Lara</option>
+          </select>
+        </div>
+
+        <div class="row mb-3">
+          <div class="col">
+            <label class="form-label">INÍCIO</label>
+            <input type="date" id="d1" class="form-control">
+          </div>
+          <div class="col">
+            <label class="form-label">FIM</label>
+            <input type="date" id="d2" class="form-control">
+          </div>
+        </div>
+
+        <button class="btn btn-primary w-100 py-3 fw-bold" onclick="consultar()">PESQUISAR DÍVIDAS</button>
+
+        <div id="statusLimpo" class="alert alert-success mt-3 text-center" style="display:none;">
+          <h1 style="font-size: 4rem;">✅</h1>
+          <h2 class="fw-bold">TUDO PAGO!</h2>
+          <p>Nenhuma pendência para este período.</p>
+        </div>
+
+        <div id="statusDevedor" class="alert alert-danger mt-3" style="display:none;">
+          <h6 class="text-center">VALOR EM ABERTO:</h6>
+          <h2 id="totalValor" class="display-6 text-center fw-bold"></h2>
+          <hr>
+          <div id="listaDetalhes" style="max-height: 200px; overflow-y: auto;"></div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      window.onload = function() {
+        let hoje = new Date();
+        document.getElementById('d1').value = new Date(hoje.getFullYear(), hoje.getMonth(), 1).toISOString().split('T')[0];
+        document.getElementById('d2').value = hoje.toISOString().split('T')[0];
+      }
+
+      function consultar() {
+        const n = document.getElementById('nomeBusca').value;
+        const d1 = document.getElementById('d1').value;
+        const d2 = document.getElementById('d2').value;
+        document.getElementById('statusLimpo').style.display = "none";
+        document.getElementById('statusDevedor').style.display = "none";
+
+        google.script.run.withSuccessHandler(function(res) {
+            if(res.encontrou) {
+              document.getElementById('statusDevedor').style.display = "block";
+              document.getElementById('totalValor').innerText = res.total;
+              let html = '<ul class="list-group list-group-flush">';
+              res.itens.forEach(i => {
+                html += `<li class="list-group-item bg-transparent d-flex justify-content-between p-1" style="font-size:0.85rem;">
+                          <span>${i.data} - ${i.desc}</span>
+                          <span class="fw-bold">${i.valor}</span>
+                        </li>`;
+              });
+              html += '</ul>';
+              document.getElementById('listaDetalhes').innerHTML = html;
+            } else {
+              document.getElementById('statusLimpo').style.display = "flex";
+            }
+          }).buscarDevedor(n, d1, d2);
+      }
+    </script>
+  </body>
+</html>
